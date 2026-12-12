@@ -1,53 +1,1355 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SMART LAUNDRY</title>
-    <link rel="stylesheet" href="style.css">
+    <title>มมส. ซักจนเครื่องพัง - Smart Self-Service Laundry</title>
+
+    <!-- Google Fonts: Prompt & Noto Sans Thai -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Noto Sans Thai', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        },
+                        msu: {
+                            gold: '#f59e0b',
+                            goldLight: '#fef3c7',
+                        },
+                        aqua: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            500: '#06b6d4',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        /* Spinning washing machine drum animation */
+        @keyframes spinDrum {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .animate-drum {
+            animation: spinDrum 1.8s linear infinite;
+        }
+
+        /* Drying heat pulse animation */
+        @keyframes heatPulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 0.75; }
+        }
+        .animate-heat {
+            animation: heatPulse 1.5s ease-in-out infinite;
+        }
+
+        /* Toast slide-in animation */
+        @keyframes slideInRight {
+            from { transform: translateX(110%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Modal backdrop glass */
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(6px);
+        }
+
+        /* Hide scrollbar for horizontal tab bar on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
 </head>
-<body>
-    <nav class="navbar">
-        <div class="logo">SMART<span>LAUNDRY</span></div>
-        <div class="nav-menu">
-            <a href="#home">หน้าหลัก</a>
-            <a href="#machines">เครื่องซักผ้า</a>
-            <a href="#booking">การจองของฉัน</a>
-        </div>
-        <button class="login-btn">เข้าสู่ระบบ</button>
-    </nav>
+<body class="text-slate-800 antialiased flex flex-col min-h-screen">
 
-    <section class="hero" id="home">
-        <div class="hero-content">
-            <p class="tag">SMART LAUNDRY SERVICE</p>
-            <h1>ซักผ้าง่าย ๆ<br>ไม่ต้องเสียเวลารอ</h1>
-            <p>ตรวจสอบเครื่องว่าง จองเวลาใช้งานล่วงหน้า<br>
-            จัดการเวลาซักผ้าของคุณได้ง่าย ๆ ผ่านเว็บไซต์</p>
-            <a href="#machines" class="main-btn">จองเครื่องซักผ้า</a>
+    <!-- ==================== TOAST NOTIFICATIONS ==================== -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+    <!-- ==================== STICKY NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 bg-navy-900/90 backdrop-blur-md border-b border-white/10 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Brand Logo -->
+                <div onclick="switchTab('wash')" class="flex items-center gap-3 cursor-pointer group">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-aqua-500 to-aqua-600 flex items-center justify-center shadow-md shadow-aqua-500/30 group-hover:scale-105 transition-transform">
+                        <i class="fa-solid fa-soap text-lg text-white"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-base sm:text-lg font-bold tracking-tight leading-none text-white">มมส. ซักจนเครื่องพัง</span>
+                            <span class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-bold bg-msu-gold text-navy-900 rounded-md uppercase">24 ชม.</span>
+                        </div>
+                        <span class="text-[11px] text-aqua-100/80 block mt-0.5">MSU Smart Self-Service Laundry</span>
+                    </div>
+                </div>
+
+                <!-- Top Live Status Pills (Desktop) -->
+                <div class="hidden md:flex items-center gap-2.5 text-xs font-medium">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span class="text-slate-300">ซักว่าง:</span>
+                        <span id="nav-wash-avail" class="font-bold text-white">0/8</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/10 border border-white/10">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span class="text-slate-300">อบว่าง:</span>
+                        <span id="nav-dry-avail" class="font-bold text-white">0/8</span>
+                    </div>
+                    <button onclick="switchTab('status')" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-msu-gold hover:bg-amber-400 text-navy-900 font-bold transition-colors shadow-sm">
+                        <i class="fa-solid fa-stopwatch"></i>
+                        <span>ผ้าของเรา:</span>
+                        <span id="nav-my-active">0</span>
+                    </button>
+                </div>
+
+                <!-- Mobile Quick Status Button -->
+                <button onclick="switchTab('status')" class="md:hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-msu-gold text-navy-900 text-xs font-bold shadow-sm">
+                    <i class="fa-solid fa-stopwatch"></i>
+                    <span>ผ้าฉัน (<span id="mobile-my-active">0</span>)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== HERO SECTION ==================== -->
+    <section class="relative bg-gradient-to-br from-navy-900 via-[#0c2d48] to-aqua-700 text-white overflow-hidden">
+        <!-- Subtle bubble pattern -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(circle at 2px 2px, #ffffff 1.5px, transparent 0); background-size: 28px 28px;"></div>
+        <div class="absolute -top-24 -right-24 w-72 h-72 bg-aqua-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-msu-gold/15 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 relative z-10">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-msu-gold text-xs font-semibold mb-3 backdrop-blur-sm">
+                        <i class="fa-solid fa-location-dot"></i>
+                        <span>หน้า มมส. (ขามเรียง) • เปิดบริการ 24 ชั่วโมง</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        มมส. <span class="text-aqua-500">ซักจนเครื่องพัง</span>
+                    </h1>
+                    <p class="text-slate-200 text-sm sm:text-base mt-2 font-light">
+                        ซักสะอาด อบแห้งไว เช็กเครื่องว่างได้แบบเรียลไทม์ พร้อมตู้กดน้ำยาซักผ้าและปรับผ้านุ่มครบทุกกลิ่นดัง
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2 mt-4">
+                        <button onclick="simulateAllFull()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-bolt"></i>
+                            <span>จำลองเครื่องเต็มทั้งหมด (Demo)</span>
+                        </button>
+                        <button onclick="openResetModal()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 text-xs font-semibold transition-colors flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            <span>รีเซ็ตข้อมูล</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Summary Cards in Hero -->
+                <div class="grid grid-cols-3 gap-2.5 sm:gap-4 shrink-0">
+                    <div onclick="switchTab('wash')" class="cursor-pointer bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-4 text-center transition-all">
+                        <div class="text-aqua-100 text-[11px] sm:text-xs font-medium">เครื่องซักว่าง</div>
+                        <div id="hero-wash-avail" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0/8</div>
+                        <div id="hero-wash-pill" class="text-[10px] mt-1 font-semibold text-emerald-300">พร้อมใช้งาน</div>
+                    </div>
+                    <div onclick="switchTab('dry')" class="cursor-pointer bg-white/10 hover:bg-white/15 backdrop-blur-md border border-white/15 rounded-2xl p-3 sm:p-4 text-center transition-all">
+                        <div class="text-aqua-100 text-[11px] sm:text-xs font-medium">เครื่องอบว่าง</div>
+                        <div id="hero-dry-avail" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0/8</div>
+                        <div id="hero-dry-pill" class="text-[10px] mt-1 font-semibold text-amber-300">พร้อมใช้งาน</div>
+                    </div>
+                    <div onclick="switchTab('status')" class="cursor-pointer bg-msu-gold/20 hover:bg-msu-gold/30 backdrop-blur-md border border-msu-gold/40 rounded-2xl p-3 sm:p-4 text-center transition-all">
+                        <div class="text-amber-200 text-[11px] sm:text-xs font-medium">กำลังซัก/อบอยู่</div>
+                        <div id="hero-my-active" class="text-xl sm:text-2xl font-extrabold text-msu-gold mt-1">0</div>
+                        <div class="text-[10px] mt-1 font-semibold text-amber-100">เฉพาะเครื่องเรา</div>
+                    </div>
+                </div>
+            </div>
         </div>
     </section>
 
-    <section class="machines" id="machines">
-        <div class="section-heading">
-            <p>OUR MACHINES</p>
-            <h2>เลือกเครื่องซักผ้า</h2>
-            <span>ตรวจสอบสถานะเครื่องก่อนเข้าใช้บริการ</span>
+    <!-- ==================== 5-CATEGORY NAVIGATION TABS ==================== -->
+    <div class="sticky top-16 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-2.5" id="main-tabs">
+                <button onclick="switchTab('wash')" data-tab="wash" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-water"></i>
+                    <span>ซักผ้า</span>
+                    <span id="tab-badge-wash" class="px-1.5 py-0.5 text-[10px] rounded-md bg-slate-200 text-slate-700 font-bold">8</span>
+                </button>
+                <button onclick="switchTab('dry')" data-tab="dry" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-wind"></i>
+                    <span>อบผ้า</span>
+                    <span id="tab-badge-dry" class="px-1.5 py-0.5 text-[10px] rounded-md bg-slate-200 text-slate-700 font-bold">8</span>
+                </button>
+                <button onclick="switchTab('status')" data-tab="status" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-stopwatch"></i>
+                    <span>สถานะผ้าของเรา</span>
+                    <span id="tab-badge-status" class="px-1.5 py-0.5 text-[10px] rounded-md bg-msu-gold text-navy-900 font-bold">0</span>
+                </button>
+                <button onclick="switchTab('detergent')" data-tab="detergent" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-bottle-droplet"></i>
+                    <span>ซื้อน้ำยาซักผ้า</span>
+                </button>
+                <button onclick="switchTab('softener')" data-tab="softener" class="tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>ซื้อปรับผ้านุ่ม</span>
+                </button>
+            </nav>
         </div>
-        <div class="machine-list" id="machineList">
-            <!-- JavaScript จะสร้างรายการเครื่องตรงนี้ -->
+    </div>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <!-- 1. TAB: ซักผ้า (8 เครื่อง) -->
+        <section id="panel-wash" class="tab-panel space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-navy-900 flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-aqua-100 text-aqua-700 flex items-center justify-center text-base">
+                            <i class="fa-solid fa-water"></i>
+                        </span>
+                        หมวดซักผ้า (ทั้งหมด 8 เครื่อง)
+                    </h2>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-1">เลือกขนาดถังที่เหมาะกับปริมาณผ้าของคุณ เช็กสถานะว่างก่อนเดินมาที่ร้านได้ทันที</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ว่าง</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> กำลังซัก</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> ปิดซ่อม</span>
+                </div>
+            </div>
+
+            <!-- Full Alert Banner (Shown when 0 washing machines available) -->
+            <div id="wash-full-alert" class="hidden bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 flex items-center gap-3.5 text-rose-800 shadow-sm">
+                <div class="w-11 h-11 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base">เครื่องซักผ้าเต็มแล้ว! (เต็ม)</h3>
+                    <p class="text-xs text-rose-600 mt-0.5">เครื่องซักผ้าทั้ง 8 เครื่องไม่ว่างในขณะนี้ กรุณารอสักครู่หรือกด "รีเซ็ตข้อมูล" เพื่อทดสอบใหม่</p>
+                </div>
+            </div>
+
+            <!-- 8 Washing Machines Grid -->
+            <div id="wash-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- 2. TAB: อบผ้า (8 เครื่อง) -->
+        <section id="panel-dry" class="tab-panel hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-bold text-navy-900 flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-base">
+                            <i class="fa-solid fa-wind"></i>
+                        </span>
+                        หมวดอบผ้า (ทั้งหมด 8 เครื่อง)
+                    </h2>
+                    <p class="text-slate-500 text-xs sm:text-sm mt-1">อบลมร้อนฆ่าเชื้อ ผ้าแห้งฟูพร้อมใส่ทันที ไม่ต้องง้อแดด</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-slate-600">
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ว่าง</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> กำลังอบ</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> ปิดซ่อม</span>
+                </div>
+            </div>
+
+            <!-- Full Alert Banner (Shown when 0 dryers available) -->
+            <div id="dry-full-alert" class="hidden bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 flex items-center gap-3.5 text-rose-800 shadow-sm">
+                <div class="w-11 h-11 rounded-xl bg-rose-500 text-white flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm sm:text-base">เครื่องอบผ้าเต็มแล้ว! (เต็ม)</h3>
+                    <p class="text-xs text-rose-600 mt-0.5">เครื่องอบผ้าทั้ง 8 เครื่องถูกใช้งานเต็มหมดแล้ว กรุณารอเครื่องว่างสักครู่</p>
+                </div>
+            </div>
+
+            <!-- 8 Drying Machines Grid -->
+            <div id="dry-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- 3. TAB: ดูสถานะซักผ้าของเรา (Track ONLY My Machines) -->
+        <section id="panel-status" class="tab-panel hidden space-y-8">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-navy-900 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-msu-goldLight text-amber-700 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-stopwatch"></i>
+                    </span>
+                    สถานะผ้าของเรา (ติดตามเฉพาะเครื่องที่คุณใช้งาน)
+                </h2>
+                <p class="text-slate-500 text-xs sm:text-sm mt-1">นับถอยหลังแบบเรียลไทม์ พร้อมแสดงขั้นตอนการทำงานเฉพาะเครื่องที่คุณกดเริ่มซัก/อบไว้</p>
+            </div>
+
+            <!-- Active My Machines Container -->
+            <div id="my-machines-container" class="space-y-4">
+                <!-- Rendered by JS -->
+            </div>
+
+            <!-- Purchased Supplies Summary -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-base sm:text-lg font-bold text-navy-900 flex items-center gap-2">
+                        <i class="fa-solid fa-bag-shopping text-aqua-600"></i>
+                        รายการน้ำยาที่ฉันซื้อ
+                    </h3>
+                    <span id="my-supplies-total" class="text-sm font-bold text-aqua-700 bg-aqua-50 px-3 py-1 rounded-full">รวม 0 บาท</span>
+                </div>
+                <div id="my-supplies-list">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. TAB: ซื้อน้ำยาซักผ้า (5 ยี่ห้อ) -->
+        <section id="panel-detergent" class="tab-panel hidden space-y-6">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-navy-900 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-bottle-droplet"></i>
+                    </span>
+                    ซื้อน้ำยาซักผ้า (5 ยี่ห้อยอดนิยม)
+                </h2>
+                <p class="text-slate-500 text-xs sm:text-sm mt-1">กดซื้อผ่านหน้าเว็บแล้วรับซองที่ตู้จำหน่ายอัตโนมัติหน้าร้านได้ทันที เช็กสต็อกเรียลไทม์</p>
+            </div>
+
+            <div id="detergent-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- 5. TAB: ซื้อน้ำยาปรับผ้านุ่ม (5 ยี่ห้อ) -->
+        <section id="panel-softener" class="tab-panel hidden space-y-6">
+            <div>
+                <h2 class="text-xl sm:text-2xl font-bold text-navy-900 flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-pink-100 text-pink-600 flex items-center justify-center text-base">
+                        <i class="fa-solid fa-sparkles"></i>
+                    </span>
+                    ซื้อน้ำยาปรับผ้านุ่ม (5 ยี่ห้อหอมติดทน)
+                </h2>
+                <p class="text-slate-500 text-xs sm:text-sm mt-1">เพิ่มความหอมนุ่มให้ผ้าของคุณ ลดกลิ่นอับแม้ตากในหอพัก</p>
+            </div>
+
+            <div id="softener-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-navy-900 text-slate-400 py-8 mt-auto border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="text-center sm:text-left">
+                <div class="text-white font-bold text-base flex items-center justify-center sm:justify-start gap-2">
+                    <i class="fa-solid fa-soap text-aqua-500"></i>
+                    <span>มมส. ซักจนเครื่องพัง</span>
+                </div>
+                <p class="text-xs text-slate-400 mt-1">ซักสะอาด อบแห้งไว เปิดบริการ 24 ชั่วโมง หน้า มมส. (ขามเรียง)</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="openResetModal()" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-rose-500/20 hover:text-rose-300 text-slate-300 text-xs font-medium transition-colors flex items-center gap-1.5 border border-white/10">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>รีเซ็ตข้อมูลจำลอง</span>
+                </button>
+            </div>
         </div>
-    </section>
-
-    <section class="booking" id="booking">
-        <h2>การจองของฉัน</h2>
-        <div id="bookingList"><p>ยังไม่มีรายการจอง</p></div>
-    </section>
-
-    <footer>
-        <h3>SMART LAUNDRY</h3>
-        <p>ซักง่าย จองสะดวก ประหยัดเวลา</p>
-        <p>© 2026 SMART LAUNDRY</p>
     </footer>
-    <script src="script.js"></script>
+
+    <!-- ==================== BOOKING CONFIRMATION MODAL ==================== -->
+    <div id="booking-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden my-auto">
+            <div class="bg-navy-900 text-white px-6 py-4 flex justify-between items-center">
+                <div class="flex items-center gap-2.5">
+                    <div id="modal-machine-icon" class="w-9 h-9 rounded-xl bg-aqua-500/20 text-aqua-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-water"></i>
+                    </div>
+                    <div>
+                        <h3 id="modal-machine-name" class="font-bold text-base">เครื่องซักผ้า 01</h3>
+                        <p id="modal-machine-meta" class="text-xs text-slate-300">ขนาด 14 kg • ระยะเวลา 35 นาที</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('booking-modal')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <!-- Machine Cost & Capacity -->
+                <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200/80 flex justify-between items-center">
+                    <div>
+                        <span id="modal-capacity-badge" class="inline-block px-2.5 py-0.5 rounded-md bg-navy-900 text-white text-xs font-bold mb-1">ความจุ 14 kg</span>
+                        <span id="modal-duration-text" class="text-xs font-medium text-aqua-700 block">ใช้เวลาประมาณ 35 นาที</span>
+                    </div>
+                    <span id="modal-base-price" class="text-2xl font-extrabold text-navy-900">50 บาท</span>
+                </div>
+
+                <!-- WASH OPTIONS: Water Temp + No Auto Detergent Info -->
+                <div id="modal-wash-options" class="hidden space-y-4">
+                    <div>
+                        <p class="text-xs font-bold text-slate-700 mb-2">เลือกรูปแบบการซัก / อุณหภูมิน้ำ</p>
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="selectWashTemp('cold')" id="btn-temp-cold" class="p-3 rounded-xl border-2 border-aqua-500 bg-aqua-50 text-left transition-all">
+                                <div class="text-xs font-bold text-navy-900 flex items-center gap-1.5"><i class="fa-solid fa-snowflake text-aqua-600"></i> น้ำเย็น (ปกติ)</div>
+                                <div class="text-[11px] text-aqua-700 font-semibold mt-0.5">+0 บาท</div>
+                            </button>
+                            <button type="button" onclick="selectWashTemp('warm')" id="btn-temp-warm" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all">
+                                <div class="text-xs font-bold text-navy-900 flex items-center gap-1.5"><i class="fa-solid fa-temperature-half text-orange-500"></i> น้ำอุ่น (ฆ่าเชื้อ)</div>
+                                <div class="text-[11px] text-orange-600 font-semibold mt-0.5">+10 บาท</div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Info Box: No Auto-Detergent -->
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 space-y-2">
+                        <p class="leading-relaxed">
+                            ℹ️ <strong>เครื่องไม่มีระบบจ่ายน้ำยาอัตโนมัติ</strong> กรุณาซื้อน้ำยาซักผ้า/ปรับผ้านุ่มแยกที่หมวดตู้กดน้ำยา
+                        </p>
+                        <button type="button" onclick="closeModal('booking-modal'); switchTab('detergent');" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[11px] transition-colors">
+                            <i class="fa-solid fa-bottle-droplet"></i>
+                            <span>ไปหมวดตู้กดน้ำยาซักผ้า</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DRY OPTIONS: Heat Level Only (No Detergent) -->
+                <div id="modal-dry-options" class="hidden space-y-2.5">
+                    <p class="text-xs font-bold text-slate-700">เลือกระดับความร้อนในการอบผ้า</p>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button type="button" onclick="selectDryHeat('low')" id="btn-heat-low" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-navy-900 flex items-center gap-1.5"><i class="fa-solid fa-wind text-sky-500"></i> ลมเย็น / ความร้อนต่ำ</div>
+                                <div class="text-[11px] text-slate-500">เหมาะสำหรับผ้าบอบบาง ผ้ายืด ชุดชั้นใน</div>
+                            </div>
+                            <span class="text-[11px] font-bold text-slate-400">40°C</span>
+                        </button>
+                        <button type="button" onclick="selectDryHeat('medium')" id="btn-heat-medium" class="p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition-all flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-navy-900 flex items-center gap-1.5"><i class="fa-solid fa-sun text-amber-500"></i> ความร้อนกลาง (แนะนำ)</div>
+                                <div class="text-[11px] text-slate-500">เหมาะสำหรับเสื้อผ้าทั่วไป ผ้าฝ้าย</div>
+                            </div>
+                            <span class="text-[11px] font-bold text-amber-600">60°C</span>
+                        </button>
+                        <button type="button" onclick="selectDryHeat('high')" id="btn-heat-high" class="p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all flex items-center justify-between">
+                            <div>
+                                <div class="text-xs font-bold text-navy-900 flex items-center gap-1.5"><i class="fa-solid fa-fire text-rose-500"></i> ความร้อนสูง</div>
+                                <div class="text-[11px] text-slate-500">เหมาะสำหรับผ้านวม ผ้าห่ม ยีนส์ ผ้าหนา</div>
+                            </div>
+                            <span class="text-[11px] font-bold text-rose-500">80°C</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Total Summary -->
+                <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+                    <span class="text-sm font-semibold text-slate-600">ยอดชำระสุทธิ</span>
+                    <span id="modal-total-price" class="text-2xl font-extrabold text-aqua-600">50 บาท</span>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-3">
+                    <button onclick="closeModal('booking-modal')" class="flex-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition-colors">
+                        ยกเลิก
+                    </button>
+                    <button onclick="proceedToPayment()" class="flex-[1.6] py-3 rounded-xl bg-gradient-to-r from-aqua-600 to-aqua-500 hover:from-aqua-700 hover:to-aqua-600 text-white font-bold text-sm shadow-lg shadow-aqua-500/25 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-qrcode"></i>
+                        <span>ดำเนินการชำระเงิน</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PROMPTPAY QR PAYMENT MODAL (SIMULATED) ==================== -->
+    <div id="qr-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full border border-slate-200 overflow-hidden my-auto">
+            <!-- PromptPay Header -->
+            <div class="bg-[#113566] text-white px-5 py-4 text-center relative">
+                <button onclick="closeModal('qr-modal')" class="absolute right-3.5 top-3.5 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xs">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/15 text-[10px] font-bold tracking-wider uppercase mb-1">
+                    <i class="fa-solid fa-qrcode"></i> Thai QR Payment / PromptPay
+                </div>
+                <h3 class="text-base font-bold">ชำระเงินผ่าน QR Code (ระบบจำลอง)</h3>
+                <p class="text-[11px] text-sky-200">ร้าน มมส. ซักจนเครื่องพัง</p>
+            </div>
+
+            <div class="p-5 text-center space-y-4">
+                <!-- Crisp Inline SVG QR Code -->
+                <div class="bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-4 inline-block mx-auto">
+                    <svg viewBox="0 0 120 120" class="w-40 h-40 mx-auto" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="120" height="120" fill="#ffffff"/>
+                        <!-- Corner Finder Patterns -->
+                        <rect x="8" y="8" width="28" height="28" rx="4" fill="#0f172a"/>
+                        <rect x="13" y="13" width="18" height="18" rx="2" fill="#ffffff"/>
+                        <rect x="17" y="17" width="10" height="10" rx="1" fill="#0f172a"/>
+
+                        <rect x="84" y="8" width="28" height="28" rx="4" fill="#0f172a"/>
+                        <rect x="89" y="13" width="18" height="18" rx="2" fill="#ffffff"/>
+                        <rect x="93" y="17" width="10" height="10" rx="1" fill="#0f172a"/>
+
+                        <rect x="8" y="84" width="28" height="28" rx="4" fill="#0f172a"/>
+                        <rect x="13" y="89" width="18" height="18" rx="2" fill="#ffffff"/>
+                        <rect x="17" y="93" width="10" height="10" rx="1" fill="#0f172a"/>
+
+                        <!-- Data Modules -->
+                        <rect x="44" y="10" width="6" height="6" fill="#0f172a"/>
+                        <rect x="56" y="10" width="12" height="6" fill="#0f172a"/>
+                        <rect x="74" y="10" width="6" height="12" fill="#0f172a"/>
+                        <rect x="44" y="22" width="12" height="6" fill="#0f172a"/>
+                        <rect x="62" y="22" width="6" height="12" fill="#0f172a"/>
+                        <rect x="10" y="44" width="12" height="6" fill="#0f172a"/>
+                        <rect x="28" y="44" width="6" height="12" fill="#0f172a"/>
+                        <rect x="10" y="56" width="6" height="12" fill="#0f172a"/>
+                        <rect x="22" y="62" width="12" height="6" fill="#0f172a"/>
+                        <rect x="10" y="74" width="18" height="6" fill="#0f172a"/>
+                        <rect x="84" y="44" width="12" height="6" fill="#0f172a"/>
+                        <rect x="102" y="44" width="10" height="12" fill="#0f172a"/>
+                        <rect x="84" y="56" width="6" height="12" fill="#0f172a"/>
+                        <rect x="96" y="62" width="16" height="6" fill="#0f172a"/>
+                        <rect x="44" y="84" width="12" height="6" fill="#0f172a"/>
+                        <rect x="62" y="84" width="6" height="12" fill="#0f172a"/>
+                        <rect x="74" y="84" width="12" height="6" fill="#0f172a"/>
+                        <rect x="44" y="96" width="6" height="16" fill="#0f172a"/>
+                        <rect x="56" y="102" width="18" height="10" fill="#0f172a"/>
+                        <rect x="80" y="96" width="12" height="16" fill="#0f172a"/>
+                        <rect x="98" y="84" width="14" height="6" fill="#0f172a"/>
+                        <rect x="98" y="96" width="14" height="16" fill="#0f172a"/>
+
+                        <!-- Center PromptPay Badge -->
+                        <rect x="42" y="42" width="36" height="36" rx="8" fill="#113566"/>
+                        <text x="60" y="58" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold" font-family="Prompt, sans-serif">Prompt</text>
+                        <text x="60" y="69" text-anchor="middle" fill="#38bdf8" font-size="9" font-weight="bold" font-family="Prompt, sans-serif">Pay</text>
+                    </svg>
+                    <p class="text-[10px] text-slate-400 mt-2">สแกนเพื่อจำลองการจ่ายเงิน หรือกดปุ่มด้านล่าง</p>
+                </div>
+
+                <!-- Summary Box -->
+                <div class="bg-slate-50 rounded-2xl p-3.5 text-left text-xs space-y-1.5 border border-slate-200/80">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-slate-500">รายการ:</span>
+                        <span id="qr-item-title" class="font-bold text-navy-900 text-right">เครื่องซักผ้า W-01</span>
+                    </div>
+                    <div id="qr-item-sub-row" class="flex justify-between gap-2">
+                        <span class="text-slate-500">รายละเอียด:</span>
+                        <span id="qr-item-sub" class="font-medium text-slate-700 text-right">ขนาด 14 kg • น้ำเย็น</span>
+                    </div>
+                    <div class="flex justify-between items-baseline pt-2 border-t border-slate-200">
+                        <span class="text-slate-600 font-semibold">ยอดชำระสุทธิ</span>
+                        <span id="qr-amount" class="text-xl font-extrabold text-aqua-600">50 บาท</span>
+                    </div>
+                </div>
+
+                <!-- Action Buttons (Confirm / Skip) -->
+                <div class="space-y-2.5">
+                    <button onclick="completePayment(false)" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>ยืนยันชำระเงิน (จำลอง)</span>
+                    </button>
+                    <button onclick="completePayment(true)" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs transition-colors flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-forward"></i>
+                        <span>กดข้ามการชำระเงิน (Demo)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== RESET CONFIRMATION MODAL ==================== -->
+    <div id="reset-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-200">
+            <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-4">
+                <i class="fa-solid fa-rotate-left"></i>
+            </div>
+            <h3 class="text-lg font-bold text-navy-900">รีเซ็ตข้อมูลจำลองทั้งหมด?</h3>
+            <p class="text-xs text-slate-500 mt-1.5 mb-6">สถานะเครื่องซัก-อบ สต็อกน้ำยา และรายการที่กำลังซักอยู่จะกลับไปเป็นค่าเริ่มต้นทั้งหมด</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal('reset-modal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm">ยกเลิก</button>
+                <button onclick="resetAllData()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-md">ยืนยันรีเซ็ต</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        // 1. DEFAULT DATA (8 Washers W-01..W-08, 8 Dryers D-01..D-08, 5 Detergents, 5 Softeners)
+        const DEFAULT_WASHERS = [
+            { id: 'W-01', type: 'wash', name: 'เครื่องซักผ้า W-01', capacity: 10, price: 40, durationMin: 30, status: 'available' },
+            { id: 'W-02', type: 'wash', name: 'เครื่องซักผ้า W-02', capacity: 10, price: 40, durationMin: 30, status: 'busy_other', otherRemainMin: 14 },
+            { id: 'W-03', type: 'wash', name: 'เครื่องซักผ้า W-03', capacity: 14, price: 50, durationMin: 35, status: 'available' },
+            { id: 'W-04', type: 'wash', name: 'เครื่องซักผ้า W-04', capacity: 14, price: 50, durationMin: 35, status: 'busy_other', otherRemainMin: 22 },
+            { id: 'W-05', type: 'wash', name: 'เครื่องซักผ้า W-05', capacity: 18, price: 60, durationMin: 38, status: 'available' },
+            { id: 'W-06', type: 'wash', name: 'เครื่องซักผ้า W-06', capacity: 18, price: 60, durationMin: 38, status: 'unavailable' },
+            { id: 'W-07', type: 'wash', name: 'เครื่องซักผ้า W-07', capacity: 24, price: 80, durationMin: 40, status: 'available' },
+            { id: 'W-08', type: 'wash', name: 'เครื่องซักผ้า W-08', capacity: 24, price: 80, durationMin: 40, status: 'busy_other', otherRemainMin: 8 }
+        ];
+
+        const DEFAULT_DRYERS = [
+            { id: 'D-01', type: 'dry', name: 'เครื่องอบผ้า D-01', capacity: 14, price: 40, durationMin: 25, status: 'available' },
+            { id: 'D-02', type: 'dry', name: 'เครื่องอบผ้า D-02', capacity: 14, price: 40, durationMin: 25, status: 'busy_other', otherRemainMin: 11 },
+            { id: 'D-03', type: 'dry', name: 'เครื่องอบผ้า D-03', capacity: 14, price: 40, durationMin: 25, status: 'available' },
+            { id: 'D-04', type: 'dry', name: 'เครื่องอบผ้า D-04', capacity: 18, price: 50, durationMin: 30, status: 'available' },
+            { id: 'D-05', type: 'dry', name: 'เครื่องอบผ้า D-05', capacity: 18, price: 50, durationMin: 30, status: 'busy_other', otherRemainMin: 19 },
+            { id: 'D-06', type: 'dry', name: 'เครื่องอบผ้า D-06', capacity: 18, price: 50, durationMin: 30, status: 'available' },
+            { id: 'D-07', type: 'dry', name: 'เครื่องอบผ้า D-07', capacity: 25, price: 60, durationMin: 35, status: 'unavailable' },
+            { id: 'D-08', type: 'dry', name: 'เครื่องอบผ้า D-08', capacity: 25, price: 60, durationMin: 35, status: 'available' }
+        ];
+
+        const DEFAULT_DETERGENTS = [
+            { id: 'DET1', category: 'detergent', name: 'บรีส เอกเซล (Breeze Excel)', price: 12, stock: 8, desc: 'สูตรน้ำเข้มข้น ขจัดคราบหนัก กลิ่นหอมสดชื่น', color: 'from-blue-600 to-cyan-500' },
+            { id: 'DET2', category: 'detergent', name: 'โอโม พลัส (Omo Plus)', price: 10, stock: 6, desc: 'ผ้าขาวสว่างสดใส ลดกลิ่นอับชื้นในที่ร่ม', color: 'from-sky-500 to-indigo-500' },
+            { id: 'DET3', category: 'detergent', name: 'แอทแทค 3D (Attack 3D)', price: 15, stock: 4, desc: 'ยับยั้งแบคทีเรีย ตากในหอพักก็ไม่มีกลิ่นอับ', color: 'from-teal-500 to-emerald-500' },
+            { id: 'DET4', category: 'detergent', name: 'เปา วินวอช (Pao Win Wash)', price: 10, stock: 5, desc: 'พลังซักสะอาดลึก ขจัดคราบเหงื่อไคลได้ดีเยี่ยม', color: 'from-blue-700 to-blue-500' },
+            { id: 'DET5', category: 'detergent', name: 'ไฟน์ไลน์ ซักผ้า (Fineline Liquid)', price: 12, stock: 0, desc: 'สูตรถนอมเส้นใยผ้า กลิ่นหอมละมุนอ่อนโยน', color: 'from-purple-500 to-pink-500' }
+        ];
+
+        const DEFAULT_SOFTENERS = [
+            { id: 'SOF1', category: 'softener', name: 'ดาวน์นี่ หอมสดชื่น (Downy)', price: 15, stock: 7, desc: 'กลิ่นหอมพรีเมียมติดทนนานตลอดวัน', color: 'from-rose-500 to-pink-500' },
+            { id: 'SOF2', category: 'softener', name: 'คอมฟอร์ท อัลตร้า (Comfort Ultra)', price: 12, stock: 5, desc: 'ผ้านุ่มฟู รีดง่าย หอมสดชื่นทุกการเคลื่อนไหว', color: 'from-sky-500 to-blue-600' },
+            { id: 'SOF3', category: 'softener', name: 'ไฮยีน เอ็กซ์เพิร์ท แคร์ (Hygiene)', price: 12, stock: 6, desc: 'กลิ่นดอกไม้ธรรมชาติ หอมละมุนไม่ฉุน', color: 'from-fuchsia-500 to-purple-600' },
+            { id: 'SOF4', category: 'softener', name: 'ไฟน์ไลน์ ปรับผ้านุ่ม (Fineline)', price: 10, stock: 4, desc: 'ลดกลิ่นอับชื้น ผ้านุ่มน่าสัมผัส ราคาประหยัด', color: 'from-violet-500 to-indigo-500' },
+            { id: 'SOF5', category: 'softener', name: 'เอสเซ้นซ์ กลิ่นฟลอรัล (Essence)', price: 10, stock: 0, desc: 'ถนอมสีผ้าให้สดใส พร้อมกลิ่นหอมดอกไม้', color: 'from-pink-500 to-rose-400' }
+        ];
+
+        // 2. STATE MANAGEMENT (localStorage)
+        const STORAGE_KEY = 'msu_laundry_state_v2';
+        let state = loadState();
+        let currentTab = 'wash';
+        let selectedMachineForModal = null;
+        let selectedWashTemp = 'cold';   // 'cold' (+0) | 'warm' (+10)
+        let selectedDryHeat = 'medium';  // 'low' | 'medium' | 'high'
+        let pendingPayment = null;       // { kind: 'machine' | 'product', ... }
+
+        function getInitialState() {
+            return {
+                washers: JSON.parse(JSON.stringify(DEFAULT_WASHERS)),
+                dryers: JSON.parse(JSON.stringify(DEFAULT_DRYERS)),
+                detergents: JSON.parse(JSON.stringify(DEFAULT_DETERGENTS)),
+                softeners: JSON.parse(JSON.stringify(DEFAULT_SOFTENERS)),
+                myActiveMachines: [], // { machineId, type, name, capacity, price, totalSec, remainSec, finishedNotified }
+                myPurchases: []       // { id, name, category, price, qty }
+            };
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return getInitialState();
+                return JSON.parse(raw);
+            } catch (e) {
+                return getInitialState();
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.error('Failed to save state', e);
+            }
+        }
+
+        // 3. INITIALIZATION & LIVE TICKER (1 second interval)
+        window.onload = function () {
+            switchTab('wash');
+            renderAll();
+
+            // Live countdown ticker for user's active machines
+            setInterval(() => {
+                let changed = false;
+                state.myActiveMachines.forEach(item => {
+                    if (item.remainSec > 0) {
+                        item.remainSec -= 1;
+                        changed = true;
+                        if (item.remainSec === 0 && !item.finishedNotified) {
+                            item.finishedNotified = true;
+                            showToast(`🎉 ${item.name} ทำงานเสร็จแล้ว! กรุณามารับผ้าได้เลยครับ`, 'success');
+                        }
+                    }
+                });
+                if (changed) {
+                    saveState();
+                    if (currentTab === 'status') {
+                        renderMyStatus();
+                    }
+                }
+            }, 1000);
+        };
+
+        // 4. TOAST NOTIFICATION
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                info: 'bg-navy-900 text-white',
+                warning: 'bg-amber-500 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                info: 'fa-circle-info',
+                warning: 'fa-triangle-exclamation',
+                error: 'fa-circle-xmark'
+            };
+            toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-medium ${styles[type]}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-base shrink-0"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(110%)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // 5. TAB SWITCHING
+        function switchTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            const activePanel = document.getElementById(`panel-${tabName}`);
+            if (activePanel) activePanel.classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all bg-navy-900 text-white shadow-md';
+                } else {
+                    btn.className = 'tab-btn shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:bg-slate-100';
+                }
+            });
+
+            renderAll();
+        }
+
+        // 6. MASTER RENDER
+        function renderAll() {
+            updateSummaryCounters();
+            renderMachines('wash');
+            renderMachines('dry');
+            renderMyStatus();
+            renderProducts('detergent');
+            renderProducts('softener');
+        }
+
+        function updateSummaryCounters() {
+            const washAvail = state.washers.filter(m => m.status === 'available').length;
+            const dryAvail = state.dryers.filter(m => m.status === 'available').length;
+            const myActiveCount = state.myActiveMachines.length;
+
+            // Navbar & Hero counts
+            document.getElementById('nav-wash-avail').textContent = `${washAvail}/8`;
+            document.getElementById('nav-dry-avail').textContent = `${dryAvail}/8`;
+            document.getElementById('nav-my-active').textContent = myActiveCount;
+            document.getElementById('mobile-my-active').textContent = myActiveCount;
+
+            document.getElementById('hero-wash-avail').textContent = `${washAvail}/8`;
+            document.getElementById('hero-dry-avail').textContent = `${dryAvail}/8`;
+            document.getElementById('hero-my-active').textContent = myActiveCount;
+
+            document.getElementById('tab-badge-wash').textContent = washAvail === 0 ? 'เต็ม' : `${washAvail} ว่าง`;
+            document.getElementById('tab-badge-wash').className = washAvail === 0
+                ? 'px-1.5 py-0.5 text-[10px] rounded-md bg-rose-500 text-white font-bold'
+                : 'px-1.5 py-0.5 text-[10px] rounded-md bg-emerald-100 text-emerald-700 font-bold';
+
+            document.getElementById('tab-badge-dry').textContent = dryAvail === 0 ? 'เต็ม' : `${dryAvail} ว่าง`;
+            document.getElementById('tab-badge-dry').className = dryAvail === 0
+                ? 'px-1.5 py-0.5 text-[10px] rounded-md bg-rose-500 text-white font-bold'
+                : 'px-1.5 py-0.5 text-[10px] rounded-md bg-emerald-100 text-emerald-700 font-bold';
+
+            document.getElementById('tab-badge-status').textContent = myActiveCount;
+
+            // Hero status pills
+            const heroWashPill = document.getElementById('hero-wash-pill');
+            if (washAvail === 0) {
+                heroWashPill.textContent = 'เต็มทุกเครื่อง!';
+                heroWashPill.className = 'text-[10px] mt-1 font-bold text-rose-300';
+            } else {
+                heroWashPill.textContent = 'พร้อมใช้งาน';
+                heroWashPill.className = 'text-[10px] mt-1 font-semibold text-emerald-300';
+            }
+
+            const heroDryPill = document.getElementById('hero-dry-pill');
+            if (dryAvail === 0) {
+                heroDryPill.textContent = 'เต็มทุกเครื่อง!';
+                heroDryPill.className = 'text-[10px] mt-1 font-bold text-rose-300';
+            } else {
+                heroDryPill.textContent = 'พร้อมใช้งาน';
+                heroDryPill.className = 'text-[10px] mt-1 font-semibold text-amber-300';
+            }
+
+            // Full Alert Banners
+            document.getElementById('wash-full-alert').classList.toggle('hidden', washAvail > 0);
+            document.getElementById('dry-full-alert').classList.toggle('hidden', dryAvail > 0);
+        }
+
+        // 7. RENDER MACHINES (WASH & DRY)
+        function renderMachines(type) {
+            const list = type === 'wash' ? state.washers : state.dryers;
+            const grid = document.getElementById(`${type}-grid`);
+            const isWash = type === 'wash';
+
+            grid.innerHTML = list.map(m => {
+                let badgeHtml = '';
+                let iconBoxClass = '';
+                let iconAnimClass = '';
+                let btnHtml = '';
+
+                if (m.status === 'available') {
+                    badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>ว่าง</span>`;
+                    iconBoxClass = isWash ? 'bg-aqua-50 text-aqua-600' : 'bg-amber-50 text-amber-600';
+                    btnHtml = `
+                        <button onclick="openBookingModal('${type}', '${m.id}')" class="w-full py-2.5 rounded-xl bg-gradient-to-r ${isWash ? 'from-aqua-600 to-aqua-500 hover:from-aqua-700 hover:to-aqua-600' : 'from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600'} text-white font-bold text-xs sm:text-sm shadow-sm transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-play text-[10px]"></i>
+                            <span>${isWash ? 'เริ่มซัก / จองเครื่องนี้' : 'เริ่มอบ / จองเครื่องนี้'}</span>
+                        </button>`;
+                } else if (m.status === 'busy_mine') {
+                    badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-msu-goldLight text-amber-800 border border-amber-300"><i class="fa-solid fa-user text-[10px]"></i>${isWash ? 'กำลังซัก (ของคุณ)' : 'กำลังอบ (ของคุณ)'}</span>`;
+                    iconBoxClass = 'bg-msu-goldLight text-amber-600';
+                    iconAnimClass = isWash ? 'animate-drum' : 'animate-heat';
+                    btnHtml = `
+                        <button onclick="switchTab('status')" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-slate-800 text-msu-gold font-bold text-xs sm:text-sm transition-colors flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-stopwatch"></i>
+                            <span>ดูสถานะเครื่องนี้</span>
+                        </button>`;
+                } else if (m.status === 'busy_other') {
+                    badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>${isWash ? 'กำลังซัก (คนอื่น)' : 'กำลังอบ (คนอื่น)'}</span>`;
+                    iconBoxClass = 'bg-slate-100 text-slate-400';
+                    iconAnimClass = isWash ? 'animate-drum' : 'animate-heat';
+                    btnHtml = `
+                        <button disabled class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-400 font-semibold text-xs sm:text-sm cursor-not-allowed">
+                            ไม่ว่าง (เหลือ ~${m.otherRemainMin || 15} นาที)
+                        </button>`;
+                } else {
+                    badgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200"><i class="fa-solid fa-wrench text-[10px]"></i>ไม่พร้อมใช้งาน</span>`;
+                    iconBoxClass = 'bg-rose-50 text-rose-400';
+                    btnHtml = `
+                        <button disabled class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-400 font-semibold text-xs sm:text-sm cursor-not-allowed">
+                            ปิดปรับปรุงชั่วคราว
+                        </button>`;
+                }
+
+                const iconClass = isWash ? 'fa-compact-disc' : 'fa-sun';
+
+                return `
+                    <div class="bg-white rounded-2xl p-5 border ${m.status === 'busy_mine' ? 'border-msu-gold ring-2 ring-msu-gold/20' : 'border-slate-200/90'} shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-start justify-between gap-2 mb-4">
+                                <div class="w-12 h-12 rounded-2xl ${iconBoxClass} flex items-center justify-center text-2xl shrink-0">
+                                    <i class="fa-solid ${iconClass} ${iconAnimClass}"></i>
+                                </div>
+                                ${badgeHtml}
+                            </div>
+
+                            <h3 class="font-bold text-navy-900 text-base">${m.name}</h3>
+                            <div class="flex items-center gap-2 text-xs text-slate-500 mt-1.5">
+                                <span class="px-2.5 py-0.5 rounded-lg bg-navy-900 text-white font-bold">ใส่ได้ ${m.capacity} kg</span>
+                                <span><i class="fa-regular fa-clock mr-1"></i>${m.durationMin} นาที</span>
+                            </div>
+
+                            <div class="my-4 pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                                <span class="text-xs text-slate-400">ค่าบริการ</span>
+                                <span class="text-2xl font-extrabold text-navy-900">${m.price} <span class="text-xs font-medium text-slate-500">บาท</span></span>
+                            </div>
+                        </div>
+                        ${btnHtml}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 8. BOOKING MODAL LOGIC (WASH: Temp only | DRY: Heat only)
+        function openBookingModal(type, machineId) {
+            const list = type === 'wash' ? state.washers : state.dryers;
+            const machine = list.find(m => m.id === machineId);
+            if (!machine || machine.status !== 'available') return;
+
+            selectedMachineForModal = machine;
+            const isWash = type === 'wash';
+
+            document.getElementById('modal-machine-name').textContent = machine.name;
+            document.getElementById('modal-machine-meta').textContent = `ใส่ผ้าได้สูงสุด ${machine.capacity} kg • ${machine.durationMin} นาที`;
+            document.getElementById('modal-capacity-badge').textContent = `ใส่ผ้าได้ ${machine.capacity} kg`;
+            document.getElementById('modal-duration-text').textContent = `ใช้เวลาประมาณ ${machine.durationMin} นาที`;
+            document.getElementById('modal-base-price').textContent = `${machine.price} บาท`;
+            document.getElementById('modal-machine-icon').innerHTML = isWash
+                ? '<i class="fa-solid fa-water"></i>'
+                : '<i class="fa-solid fa-wind text-amber-400"></i>';
+
+            // Toggle Wash vs Dry options
+            document.getElementById('modal-wash-options').classList.toggle('hidden', !isWash);
+            document.getElementById('modal-dry-options').classList.toggle('hidden', isWash);
+
+            if (isWash) {
+                selectWashTemp('cold');
+            } else {
+                selectDryHeat('medium');
+            }
+
+            updateModalTotal();
+            document.getElementById('booking-modal').classList.remove('hidden');
+        }
+
+        function selectWashTemp(temp) {
+            selectedWashTemp = temp;
+            const coldBtn = document.getElementById('btn-temp-cold');
+            const warmBtn = document.getElementById('btn-temp-warm');
+            coldBtn.className = temp === 'cold'
+                ? 'p-3 rounded-xl border-2 border-aqua-500 bg-aqua-50 text-left transition-all'
+                : 'p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all';
+            warmBtn.className = temp === 'warm'
+                ? 'p-3 rounded-xl border-2 border-orange-500 bg-orange-50 text-left transition-all'
+                : 'p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all';
+            updateModalTotal();
+        }
+
+        function selectDryHeat(level) {
+            selectedDryHeat = level;
+            ['low', 'medium', 'high'].forEach(lvl => {
+                const btn = document.getElementById(`btn-heat-${lvl}`);
+                if (lvl === level) {
+                    btn.className = 'p-3 rounded-xl border-2 border-amber-500 bg-amber-50 text-left transition-all flex items-center justify-between';
+                } else {
+                    btn.className = 'p-3 rounded-xl border-2 border-slate-200 bg-white text-left hover:border-slate-300 transition-all flex items-center justify-between';
+                }
+            });
+            updateModalTotal();
+        }
+
+        function updateModalTotal() {
+            if (!selectedMachineForModal) return;
+            let total = selectedMachineForModal.price;
+            if (selectedMachineForModal.type === 'wash' && selectedWashTemp === 'warm') {
+                total += 10;
+            }
+            document.getElementById('modal-total-price').textContent = `${total} บาท`;
+        }
+
+        function proceedToPayment() {
+            if (!selectedMachineForModal) return;
+            const m = selectedMachineForModal;
+            const isWash = m.type === 'wash';
+
+            let total = m.price;
+            let modeLabel = '';
+            if (isWash) {
+                if (selectedWashTemp === 'warm') {
+                    total += 10;
+                    modeLabel = 'น้ำอุ่น (ฆ่าเชื้อ)';
+                } else {
+                    modeLabel = 'น้ำเย็น (ปกติ)';
+                }
+            } else {
+                const heatMap = { low: 'ลมเย็น/ความร้อนต่ำ', medium: 'ความร้อนกลาง', high: 'ความร้อนสูง' };
+                modeLabel = heatMap[selectedDryHeat];
+            }
+
+            pendingPayment = {
+                kind: 'machine',
+                machine: m,
+                total: total,
+                modeLabel: modeLabel
+            };
+
+            closeModal('booking-modal');
+            openQrModal(m.name, `ขนาด ${m.capacity} kg • ${modeLabel}`, total);
+        }
+
+        function openQrModal(title, subtitle, amount) {
+            document.getElementById('qr-item-title').textContent = title;
+            document.getElementById('qr-item-sub').textContent = subtitle;
+            document.getElementById('qr-amount').textContent = `${amount} บาท`;
+            document.getElementById('qr-modal').classList.remove('hidden');
+        }
+
+        function completePayment(isSkipped) {
+            if (!pendingPayment) return;
+            const pay = pendingPayment;
+            pendingPayment = null;
+            closeModal('qr-modal');
+
+            if (pay.kind === 'machine') {
+                const m = pay.machine;
+                m.status = 'busy_mine';
+                const totalSec = m.durationMin * 60;
+                state.myActiveMachines.unshift({
+                    machineId: m.id,
+                    type: m.type,
+                    name: m.name,
+                    capacity: m.capacity,
+                    price: pay.total,
+                    modeLabel: pay.modeLabel,
+                    totalSec: totalSec,
+                    remainSec: totalSec,
+                    finishedNotified: false
+                });
+                saveState();
+                showToast(
+                    isSkipped
+                        ? `ข้ามการชำระเงิน (Demo) — เริ่มใช้งาน ${m.name} เรียบร้อย!`
+                        : `ชำระเงิน ${pay.total} บาทสำเร็จ — เริ่มใช้งาน ${m.name} แล้ว!`,
+                    'success'
+                );
+                switchTab('status');
+            } else if (pay.kind === 'product') {
+                const { category, product } = pay;
+                if (product.stock <= 0) return;
+                product.stock -= 1;
+
+                const existing = state.myPurchases.find(p => p.id === product.id);
+                if (existing) {
+                    existing.qty += 1;
+                } else {
+                    state.myPurchases.push({
+                        id: product.id,
+                        name: product.name,
+                        category: category,
+                        price: product.price,
+                        qty: 1
+                    });
+                }
+
+                saveState();
+                renderProducts(category);
+                renderMyStatus();
+
+                if (product.stock === 0) {
+                    showToast(`ซื้อ ${product.name} สำเร็จ! (ซองสุดท้าย — ตอนนี้สินค้าหมดแล้ว)`, 'warning');
+                } else {
+                    showToast(
+                        isSkipped
+                            ? `ข้ามการชำระเงิน (Demo) — รับ ${product.name} ได้ที่ตู้หน้าร้าน`
+                            : `ชำระเงิน ${product.price} บาทสำเร็จ — รับ ${product.name} ได้ที่ตู้หน้าร้าน`,
+                        'success'
+                    );
+                }
+            }
+        }
+
+        // 9. RENDER MY STATUS (ONLY USER'S MACHINES)
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function renderMyStatus() {
+            const container = document.getElementById('my-machines-container');
+
+            if (state.myActiveMachines.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 shadow-sm">
+                        <div class="w-16 h-16 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-3xl mx-auto mb-4">
+                            <i class="fa-solid fa-basket-shopping"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-navy-900">ยังไม่มีเครื่องที่คุณกำลังใช้งาน</h3>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1 mb-6">เลือกเครื่องซักหรือเครื่องอบที่ว่างอยู่ เพื่อเริ่มติดตามเวลาการทำงานแบบเรียลไทม์ที่นี่</p>
+                        <div class="flex flex-wrap justify-center gap-3">
+                            <button onclick="switchTab('wash')" class="px-5 py-2.5 rounded-xl bg-aqua-600 hover:bg-aqua-700 text-white text-sm font-bold shadow-sm transition-colors">
+                                <i class="fa-solid fa-water mr-1.5"></i>ไปเลือกเครื่องซักผ้า
+                            </button>
+                            <button onclick="switchTab('dry')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold shadow-sm transition-colors">
+                                <i class="fa-solid fa-wind mr-1.5"></i>ไปเลือกเครื่องอบผ้า
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = state.myActiveMachines.map(item => {
+                    const isWash = item.type === 'wash';
+                    const isDone = item.remainSec <= 0;
+                    const progress = Math.min(100, Math.round(((item.totalSec - item.remainSec) / item.totalSec) * 100));
+
+                    const steps = isWash
+                        ? ['รับน้ำ', 'กำลังซัก', 'ล้างฟอง', 'ปั่นหมาด', 'เสร็จแล้ว']
+                        : ['อุ่นถัง', 'อบลมร้อน', 'คูลดาวน์', 'เสร็จแล้ว'];
+
+                    const activeStepIdx = isDone
+                        ? steps.length - 1
+                        : Math.min(steps.length - 2, Math.floor((progress / 100) * (steps.length - 1)));
+
+                    return `
+                        <div class="bg-white rounded-3xl p-5 sm:p-6 border ${isDone ? 'border-emerald-300 ring-2 ring-emerald-500/20' : 'border-slate-200'} shadow-sm space-y-5">
+                            <!-- Top Row -->
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex items-center gap-4">
+                                    <div class="w-14 h-14 rounded-2xl ${isDone ? 'bg-emerald-100 text-emerald-600' : (isWash ? 'bg-aqua-50 text-aqua-600' : 'bg-amber-50 text-amber-600')} flex items-center justify-center text-3xl shrink-0">
+                                        <i class="fa-solid ${isDone ? 'fa-circle-check' : (isWash ? 'fa-compact-disc animate-drum' : 'fa-sun animate-heat')}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <h3 class="text-lg font-bold text-navy-900">${item.name}</h3>
+                                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isWash ? 'bg-aqua-100 text-aqua-700' : 'bg-amber-100 text-amber-700'}">${isWash ? 'ซักผ้า' : 'อบผ้า'} ${item.capacity} kg</span>
+                                            ${item.modeLabel ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">${item.modeLabel}</span>` : ''}
+                                            <span class="text-xs font-semibold text-slate-500">ชำระแล้ว ${item.price} บาท</span>
+                                        </div>
+                                        <p class="text-xs sm:text-sm mt-1 font-semibold ${isDone ? 'text-emerald-600' : 'text-aqua-700'}">
+                                            ${isDone ? '🎉 ทำงานเสร็จเรียบร้อยแล้ว! กรุณามารับผ้า' : `สถานะปัจจุบัน: ${steps[activeStepIdx]}`}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Countdown Timer -->
+                                <div class="flex sm:flex-col items-center sm:items-end justify-between bg-slate-50 sm:bg-transparent px-4 py-2.5 sm:p-0 rounded-2xl">
+                                    <span class="text-xs text-slate-500">เวลาคงเหลือ</span>
+                                    <span class="text-2xl sm:text-3xl font-extrabold font-mono tracking-tight ${isDone ? 'text-emerald-600' : 'text-navy-900'}">
+                                        ${isDone ? '00:00' : formatTime(item.remainSec)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div>
+                                <div class="flex justify-between text-xs font-semibold text-slate-500 mb-1.5">
+                                    <span>ความคืบหน้า</span>
+                                    <span>${progress}%</span>
+                                </div>
+                                <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full rounded-full transition-all duration-500 ${isDone ? 'bg-emerald-500' : (isWash ? 'bg-gradient-to-r from-aqua-600 to-aqua-400' : 'bg-gradient-to-r from-amber-500 to-orange-400')}" style="width: ${progress}%"></div>
+                                </div>
+                            </div>
+
+                            <!-- Visual Stepper -->
+                            <div class="grid grid-cols-${steps.length} gap-1 sm:gap-2 pt-1">
+                                ${steps.map((step, idx) => {
+                                    const passed = idx <= activeStepIdx;
+                                    return `
+                                        <div class="text-center">
+                                            <div class="h-1.5 rounded-full mb-1.5 ${passed ? (isDone ? 'bg-emerald-500' : 'bg-aqua-500') : 'bg-slate-200'}"></div>
+                                            <span class="text-[10px] sm:text-xs font-semibold ${passed ? 'text-navy-900' : 'text-slate-400'}">${step}</span>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                                ${!isDone ? `
+                                    <button onclick="fastForwardMachine('${item.machineId}', 300)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors">
+                                        ⏩ เร่งเวลา (+5 นาที)
+                                    </button>
+                                    <button onclick="finishMachineNow('${item.machineId}')" class="px-3.5 py-2 rounded-xl bg-aqua-50 hover:bg-aqua-100 text-aqua-700 text-xs font-bold transition-colors">
+                                        ⚡ จำลองซักเสร็จ
+                                    </button>
+                                ` : `
+                                    <button onclick="collectLaundry('${item.machineId}')" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md transition-colors flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-check-double"></i>
+                                        <span>รับผ้าเรียบร้อย (คืนเครื่องว่าง)</span>
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render Purchased Supplies Summary
+            const supList = document.getElementById('my-supplies-list');
+            const supTotalEl = document.getElementById('my-supplies-total');
+            const totalCost = state.myPurchases.reduce((sum, p) => sum + (p.price * p.qty), 0);
+            supTotalEl.textContent = `รวม ${totalCost.toLocaleString()} บาท`;
+
+            if (state.myPurchases.length === 0) {
+                supList.innerHTML = `<p class="text-xs sm:text-sm text-slate-400 text-center py-4">ยังไม่มีรายการซื้อน้ำยาซักผ้าหรือปรับผ้านุ่ม</p>`;
+            } else {
+                supList.innerHTML = `
+                    <div class="divide-y divide-slate-100">
+                        ${state.myPurchases.map(p => `
+                            <div class="py-2.5 flex items-center justify-between text-xs sm:text-sm">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${p.category === 'detergent' ? 'bg-sky-100 text-sky-700' : 'bg-pink-100 text-pink-700'}">
+                                        ${p.category === 'detergent' ? 'น้ำยาซักผ้า' : 'ปรับผ้านุ่ม'}
+                                    </span>
+                                    <span class="font-semibold text-navy-900">${p.name}</span>
+                                    <span class="text-slate-400">x${p.qty}</span>
+                                </div>
+                                <span class="font-bold text-navy-900">${p.price * p.qty} บาท</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+        }
+
+        function fastForwardMachine(machineId, seconds) {
+            const item = state.myActiveMachines.find(m => m.machineId === machineId);
+            if (!item) return;
+            item.remainSec = Math.max(0, item.remainSec - seconds);
+            if (item.remainSec === 0 && !item.finishedNotified) {
+                item.finishedNotified = true;
+                showToast(`🎉 ${item.name} ทำงานเสร็จแล้ว! กรุณามารับผ้าได้เลยครับ`, 'success');
+            }
+            saveState();
+            renderMyStatus();
+        }
+
+        function finishMachineNow(machineId) {
+            const item = state.myActiveMachines.find(m => m.machineId === machineId);
+            if (!item) return;
+            item.remainSec = 0;
+            if (!item.finishedNotified) {
+                item.finishedNotified = true;
+                showToast(`🎉 ${item.name} ทำงานเสร็จแล้ว! กรุณามารับผ้าได้เลยครับ`, 'success');
+            }
+            saveState();
+            renderMyStatus();
+        }
+
+        function collectLaundry(machineId) {
+            const item = state.myActiveMachines.find(m => m.machineId === machineId);
+            if (!item) return;
+
+            // Free the machine back to available
+            const list = item.type === 'wash' ? state.washers : state.dryers;
+            const machine = list.find(m => m.id === machineId);
+            if (machine) machine.status = 'available';
+
+            // Remove from myActiveMachines
+            state.myActiveMachines = state.myActiveMachines.filter(m => m.machineId !== machineId);
+            saveState();
+            renderAll();
+            showToast(`รับผ้าจาก ${item.name} เรียบร้อย ขอบคุณที่ใช้บริการครับ!`, 'info');
+        }
+
+        // 10. RENDER PRODUCTS (DETERGENT & SOFTENER)
+        function renderProducts(category) {
+            const list = category === 'detergent' ? state.detergents : state.softeners;
+            const grid = document.getElementById(`${category}-grid`);
+            const icon = category === 'detergent' ? 'fa-bottle-droplet' : 'fa-sparkles';
+
+            grid.innerHTML = list.map(p => {
+                const isOut = p.stock <= 0;
+                return `
+                    <div class="bg-white rounded-2xl border ${isOut ? 'border-rose-200 opacity-75' : 'border-slate-200 hover:shadow-md'} shadow-sm transition-all overflow-hidden flex flex-col justify-between">
+                        <div>
+                            <!-- Product Header Banner -->
+                            <div class="h-24 bg-gradient-to-r ${p.color} p-4 flex items-center justify-between text-white relative">
+                                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-2xl">
+                                    <i class="fa-solid ${icon}"></i>
+                                </div>
+                                ${isOut ? `
+                                    <span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-extrabold shadow-md border border-white/30">
+                                        หมด
+                                    </span>
+                                ` : `
+                                    <span class="px-2.5 py-1 rounded-full bg-black/25 backdrop-blur-sm text-white text-[11px] font-semibold">
+                                        เหลือ ${p.stock} ซอง
+                                    </span>
+                                `}
+                            </div>
+
+                            <!-- Body -->
+                            <div class="p-5">
+                                <h3 class="font-bold text-navy-900 text-base">${p.name}</h3>
+                                <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">${p.desc}</p>
+                                <div class="mt-4 pt-3 border-t border-slate-100 flex items-baseline justify-between">
+                                    <span class="text-xs text-slate-400">ราคาต่อซอง</span>
+                                    <span class="text-2xl font-extrabold text-navy-900">${p.price} <span class="text-xs font-medium text-slate-500">บาท</span></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-5 pb-5">
+                            ${isOut ? `
+                                <button disabled class="w-full py-2.5 rounded-xl bg-rose-50 text-rose-500 font-bold text-sm cursor-not-allowed border border-rose-200">
+                                    สินค้าหมด
+                                </button>
+                            ` : `
+                                <button onclick="buyProduct('${category}', '${p.id}')" class="w-full py-2.5 rounded-xl bg-navy-900 hover:bg-aqua-600 text-white font-bold text-sm transition-colors shadow-sm flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-cart-plus"></i>
+                                    <span>ซื้อเลย (${p.price} บาท)</span>
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buyProduct(category, productId) {
+            const list = category === 'detergent' ? state.detergents : state.softeners;
+            const product = list.find(p => p.id === productId);
+            if (!product || product.stock <= 0) return;
+
+            pendingPayment = {
+                kind: 'product',
+                category: category,
+                product: product
+            };
+            const catText = category === 'detergent' ? 'น้ำยาซักผ้า (1 ซอง)' : 'น้ำยาปรับผ้านุ่ม (1 ซอง)';
+            openQrModal(product.name, catText, product.price);
+        }
+
+        // 11. MODALS, DEMO FULL & RESET
+        function simulateAllFull() {
+            state.washers.forEach(m => {
+                if (m.status === 'available') {
+                    m.status = 'busy_other';
+                    m.otherRemainMin = Math.floor(10 + Math.random() * 20);
+                }
+            });
+            state.dryers.forEach(m => {
+                if (m.status === 'available') {
+                    m.status = 'busy_other';
+                    m.otherRemainMin = Math.floor(10 + Math.random() * 20);
+                }
+            });
+            saveState();
+            renderAll();
+            showToast('จำลองเครื่องซักและเครื่องอบเต็มทุกเครื่องแล้ว!', 'warning');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function resetAllData() {
+            state = getInitialState();
+            saveState();
+            closeModal('reset-modal');
+            renderAll();
+            showToast('รีเซ็ตข้อมูลจำลองทั้งหมดเรียบร้อยแล้ว', 'info');
+        }
+    </script>
 </body>
 </html>
